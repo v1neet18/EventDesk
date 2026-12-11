@@ -26,6 +26,19 @@ const registrationFieldSchema = new mongoose.Schema({
   options: [String],
 }, { _id: false });
 
+const ticketCategorySchema = new mongoose.Schema({
+  key: String,
+  name: String,
+  quantity: Number,
+}, { _id: false });
+
+const ticketSettingsSchema = new mongoose.Schema({
+  categories: [ticketCategorySchema],
+  maxRegistrations: Number,
+  opensAt: Date,
+  closesAt: Date,
+}, { _id: false });
+
 const eventSchema = new mongoose.Schema({
   organization: {
     type: mongoose.Schema.Types.ObjectId,
@@ -42,6 +55,7 @@ const eventSchema = new mongoose.Schema({
   organizerName: { type: String, required: true, trim: true },
   contactEmail: { type: String, required: true, trim: true, lowercase: true },
   landing: landingSchema,
+  ticketSettings: ticketSettingsSchema,
   registrationFields: { type: [registrationFieldSchema], default: undefined },
   landingBannerPublicId: String,
   status: { type: String, enum: ["draft"], default: "draft" },

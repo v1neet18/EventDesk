@@ -185,3 +185,53 @@ export const saveRegistrationForm = asyncHandler(async (req, res) => {
 
   return res.status(200).json(new ApiResponse(200, { fields: event.registrationFields }, "Registration form saved."));
 });
+
+const capacity = z.number().int().min(1).max(100000);
+const ticketSettingsSchema = z.object({
+  categories: z.array(z.object({
+    key: z.uuid(),
+    name: z.string().trim().min(1).max(80),
+    quantity: capacity,
+  })).min(1).max(20),
+  maxRegistrations: capacity,
+  opensAt: z.iso.datetime({ offset: true }),
+  closesAt: z.iso.datetime({ offset: true }),
+}).superRefine(({ categories, opensAt, closesAt }, context) => {
+  if (Date.parse(closesAt) <= Date.parse(opensAt)) {
+    context.addIssue({ code: "custom", path: ["closesAt"], message: "Registration must close after it opens." });
+  }
+
+  if (new Set(categories.map(({ name }) => name.toLowerCase())).size !== categories.length) {
+    context.addIssue({ code: "custom", path: ["categories"], message: "Ticket category names must be unique." });
+  }
+
+  if (new Set(categories.map(({ key }) => key)).size !== categories.length) {
+    context.addIssue({ code: "custom", path: ["categories"], message: "Ticket category IDs must be unique." });
+  }
+});
+
+export const getTickets = asyncHandler(async (req, res) => {
+  const event = await Event.findOne(ownedEvent(req)).select("name ticketSettings").lean();
+  if (!event) throw new ApiError(404, "Event not found.");
+
+  const { ticketSettings, ...details } = event;
+  return res.status(200).json(new ApiResponse(200, { event: details, tickets: ticketSettings ?? null }));
+});
+
+export const saveTickets = asyncHandler(async (req, res) => {
+  const filter = ownedEvent(req);
+  const result = ticketSettingsSchema.safeParse(req.body);
+  if (!result.success) {
+    throw new ApiError(400, "Check your ticket settings.", result.error.issues.map((issue) => ({
+      field: issue.path.join("."),
+      message: issue.message,
+    })));
+  }
+
+  const event = await Event.findOneAndUpdate(filter, { $set: { ticketSettings: result.data } }, {
+    returnDocument: "after",
+  }).select("ticketSettings").lean();
+  if (!event) throw new ApiError(404, "Event not found.");
+
+  return res.status(200).json(new ApiResponse(200, { tickets: event.ticketSettings }, "Ticket settings saved."));
+});

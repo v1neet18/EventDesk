@@ -174,6 +174,16 @@ edit. Save and refresh to check that the fields and their options persist.
 The builder supports short text, long text, email, phone, number, dropdown,
 radio, checkbox, and date fields. Public registration is pending.
 
+## Test ticket settings
+
+Choose **Ticket settings** for a draft. Set General to 50, add Student with
+25, and set the event-wide limit to 60. The capacity summary should show
+75 category seats and 60 maximum possible registrations. Choose opening and
+closing times, then save and refresh. Check that the values persist.
+
+Ticket limits and dates are saved per event. Actual seat availability and
+enforcement will be added with public registration.
+
 ## Data model
 
 The `Organization` model defines the organization name, email, phone,
@@ -195,3 +205,4 @@ range, draft status, and landing page content and styles.
 - Redux restores the organization session on refresh. Organizers can create and list private event drafts.
 - Organizers can customize and preview an event landing page before publishing.
 - Organizers can configure and preview an event registration form.
+- Organizers can configure free ticket categories, capacity, and registration dates.

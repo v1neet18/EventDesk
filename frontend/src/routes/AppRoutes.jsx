@@ -1,3 +1,4 @@
+import TicketSettingsPage from "../pages/TicketSettingsPage.jsx";
 import RegistrationBuilderPage from "../pages/RegistrationBuilderPage.jsx";
 import { useSelector } from "react-redux";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
@@ -18,6 +19,7 @@ export default function AppRoutes() {
       <Route path="/login" element={isLoggedIn ? <Navigate to="/dashboard" replace /> : <AuthForm key="login" />} />
       <Route path="/events/:eventId/landing" element={isLoggedIn ? <LandingBuilderPage key={location.pathname} /> : <Navigate to="/login" replace />} />
       <Route path="/events/:eventId/registration-form" element={isLoggedIn ? <RegistrationBuilderPage key={location.pathname} /> : <Navigate to="/login" replace />} />
+      <Route path="/events/:eventId/tickets" element={isLoggedIn ? <TicketSettingsPage key={location.pathname} /> : <Navigate to="/login" replace />} />
       <Route path="/events/new" element={isLoggedIn ? <CreateEventPage /> : <Navigate to="/login" replace />} />
       <Route path="/dashboard" element={isLoggedIn ? <DashboardPage /> : <Navigate to="/login" replace />} />
       <Route path="*" element={<Navigate to="/" replace />} />
