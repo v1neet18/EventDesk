@@ -1,7 +1,15 @@
 import app from "./app.js";
+import connectDB from "./db/connectDB.js";
 
 const port = Number(process.env.PORT ?? 3001);
 
-app.listen(port, () => {
-  console.log(`EventDesk API running at http://localhost:${port}`);
-});
+try {
+  await connectDB();
+
+  app.listen(port, () => {
+    console.log(`EventDesk API running at http://localhost:${port}`);
+  });
+} catch (error) {
+  console.error("Startup failed:", error.message);
+  process.exitCode = 1;
+}
