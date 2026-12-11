@@ -30,11 +30,13 @@ export default function DashboardPage() {
   }
 
   return (
-    <main className="shell">
+    <main className="shell builder-shell">
       <Brand />
       <h1>Organization dashboard</h1>
+      {organization.logoUrl && <img className="event-logo" src={organization.logoUrl} alt="" />}
       <p>{organization.name}</p>
       <p>{organization.email}</p>
+      {state?.detailsSaved && <p role="status">Event details saved.</p>}
       {state?.draftCreated && <p role="status">Event draft created.</p>}
       <section aria-labelledby="events-heading">
         <div className="events-heading">

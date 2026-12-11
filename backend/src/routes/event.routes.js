@@ -1,4 +1,6 @@
-import { parseLandingUpload } from "../middleware/landingUpload.middleware.js";
+import { exportParticipants, getOrganizerDashboard, listParticipants } from "../controllers/eventManagement.controller.js";
+import { cancelEvent, getEventDetails, updateEventDetails } from "../controllers/event.controller.js";
+import { parseLandingUpload, parseLogoUpload } from "../middleware/landingUpload.middleware.js";
 import { Router } from "express";
 import { createEvent, getLanding, getPublication, getRegistrationForm, getTickets, listEvents, saveLanding, saveRegistrationForm, saveTickets, setPublication, setRegistrationStatus } from "../controllers/event.controller.js";
 import { requireAuth } from "../middleware/auth.middleware.js";
@@ -11,7 +13,7 @@ router.use((_req, res, next) => {
 });
 router.use(requireAuth);
 router.get("/", listEvents);
-router.post("/", createEvent);
+router.post("/", parseLogoUpload, createEvent);
 
 router.get("/:eventId/landing", getLanding);
 router.put("/:eventId/landing", parseLandingUpload, saveLanding);
@@ -26,5 +28,12 @@ router.get("/:eventId/publication", getPublication);
 router.put("/:eventId/publication", setPublication);
 
 router.put("/:eventId/registration-status", setRegistrationStatus);
+
+router.get("/dashboard", getOrganizerDashboard);
+router.get("/:eventId/details", getEventDetails);
+router.put("/:eventId/details", parseLogoUpload, updateEventDetails);
+router.post("/:eventId/cancel", cancelEvent);
+router.get("/:eventId/participants", listParticipants);
+router.get("/:eventId/participants.csv", exportParticipants);
 
 export default router;

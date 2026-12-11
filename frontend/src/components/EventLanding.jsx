@@ -8,7 +8,8 @@ const dateFormat = new Intl.DateTimeFormat(undefined, {
   weekday: "short", month: "long", day: "numeric", hour: "numeric", minute: "2-digit",
 });
 
-export default function EventLanding({ event, landing }) {
+export default function EventLanding({ event, landing, publicPage = false }) {
+  const Title = publicPage ? "h1" : "h2";
   return (
     <article
       className="landing-preview"
@@ -21,8 +22,9 @@ export default function EventLanding({ event, landing }) {
       <header className="landing-hero">
         {landing.bannerUrl && <img className="landing-banner" src={landing.bannerUrl} alt="" referrerPolicy="no-referrer" />}
         <div className="landing-hero-copy">
+          {event.logoUrl && <img className="event-logo" src={event.logoUrl} alt="" />}
           <p>{event.category}</p>
-          <h2>{landing.heading || event.name}</h2>
+          <Title>{landing.heading || event.name}</Title>
         </div>
       </header>
       <dl className="landing-facts">

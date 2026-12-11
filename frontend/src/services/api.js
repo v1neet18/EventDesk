@@ -1,4 +1,4 @@
-const baseUrl = (import.meta.env.VITE_API_BASE_URL || "http://localhost:3001").replace(/\/+$/, "");
+const baseUrl = (import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? "http://localhost:3001" : "")).replace(/\/+$/, "");
 
 export async function requestApi(path, { body, method = "GET", signal } = {}) {
   let response;
@@ -31,4 +31,13 @@ export async function requestApi(path, { body, method = "GET", signal } = {}) {
   }
 
   return result.data;
+}
+
+export async function downloadApi(path) {
+  const response = await fetch(`${baseUrl}/api${path}`, { credentials: "include" });
+  if (!response.ok) {
+    const result = await response.json().catch(() => null);
+    throw new Error(result?.message || "Could not export participants.");
+  }
+  return response.blob();
 }

@@ -65,7 +65,7 @@ export default function PublicEventPage() {
   return (
     <main className="public-event">
       <Brand />
-      <EventLanding event={event} landing={event.landing} />
+      <EventLanding event={event} landing={event.landing} publicPage />
       <section className="public-tickets" aria-labelledby="registration-heading">
         {confirmation ? (
           <div role="status">

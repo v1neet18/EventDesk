@@ -15,13 +15,22 @@ export default function AuthForm({ isSignup = false }) {
 
   async function handleSubmit(event) {
     event.preventDefault();
-    const fields = Object.fromEntries(new FormData(event.currentTarget));
+    const form = new FormData(event.currentTarget);
+    const logo = form.get("logo");
+    form.delete("logo");
+    const fields = Object.fromEntries(form);
     setError(null);
     setPending(true);
 
     try {
       if (isSignup) {
-        await authApi.signup(fields);
+        let body = fields;
+        if (logo?.size) {
+          body = new FormData();
+          body.append("profile", JSON.stringify(fields));
+          body.append("logo", logo);
+        }
+        await authApi.signup(body);
         navigate("/login", { replace: true, state: { email: fields.email, signedUp: true } });
       } else {
         const { organization } = await authApi.login(fields);
@@ -80,6 +89,9 @@ export default function AuthForm({ isSignup = false }) {
               Description (optional)
               <textarea name="description" maxLength={1000} rows={3} />
             </label>
+          )}
+          {isSignup && (
+            <label>Organization logo (optional)<input name="logo" type="file" accept="image/jpeg,image/png,image/webp" /></label>
           )}
           <button type="submit">
             {pending ? "Please wait…" : isSignup ? "Create account" : "Sign in"}

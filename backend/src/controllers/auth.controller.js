@@ -1,3 +1,5 @@
+import { readImageForm } from "../middleware/landingUpload.middleware.js";
+import { removeImage, uploadImage } from "../utils/cloudinary.js";
 import { randomBytes } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
@@ -42,11 +44,12 @@ function organizationProfile(organization) {
     email: organization.email,
     phone: organization.phone,
     description: organization.description,
+    logoUrl: organization.logoUrl,
   };
 }
 
 export const signup = asyncHandler(async (req, res) => {
-  const result = signupSchema.safeParse(req.body);
+  const result = signupSchema.safeParse(readImageForm(req, "profile"));
 
   if (!result.success) {
     const errors = result.error.issues.map((issue) => ({
@@ -60,6 +63,7 @@ export const signup = asyncHandler(async (req, res) => {
   const { name, email, phone, password, description } = result.data;
   const passwordHash = await bcrypt.hash(password, 12);
 
+  const logo = req.file ? await uploadImage(req.file.buffer, "eventdesk/organization-logos") : null;
   let organization;
 
   try {
@@ -69,8 +73,10 @@ export const signup = asyncHandler(async (req, res) => {
       phone,
       passwordHash,
       description,
+      ...(logo ? { logoUrl: logo.secure_url } : {}),
     });
   } catch (error) {
+    if (logo) await removeImage(logo.public_id);
     if (error.code === 11000 && error.keyPattern?.email) {
       throw new ApiError(409, "An organization with this email already exists.");
     }

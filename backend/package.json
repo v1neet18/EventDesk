@@ -4,6 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
+    "seed:demo": "node --env-file-if-exists=.env scripts/seed-demo.js",
     "test": "echo \"Error: no test specified\" && exit 1",
     "dev": "node --env-file-if-exists=.env --watch src/index.js",
     "start": "node --env-file-if-exists=.env src/index.js"

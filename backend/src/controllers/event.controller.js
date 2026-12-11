@@ -1,5 +1,6 @@
+import { readImageForm } from "../middleware/landingUpload.middleware.js";
 import { getAvailability } from "../utils/registrationAvailability.js";
-import { removeLandingBanner, uploadLandingBanner } from "../utils/cloudinary.js";
+import { removeImage, uploadImage } from "../utils/cloudinary.js";
 import { z } from "zod";
 import Event from "../models/event.model.js";
 import { ApiError } from "../utils/ApiError.js";
@@ -21,7 +22,7 @@ const eventSchema = z.object({
   message: "The end time must be after the start time.",
 });
 
-const eventFields = "name description category mode location startsAt endsAt organizerName contactEmail status createdAt";
+const eventFields = "name description category mode location startsAt endsAt organizerName contactEmail logoUrl status createdAt";
 
 export const listEvents = asyncHandler(async (req, res) => {
   const events = await Event.find({ organization: req.organization.id })
@@ -33,7 +34,7 @@ export const listEvents = asyncHandler(async (req, res) => {
 });
 
 export const createEvent = asyncHandler(async (req, res) => {
-  const result = eventSchema.safeParse(req.body);
+  const result = eventSchema.safeParse(readImageForm(req, "details"));
 
   if (!result.success) {
     const errors = result.error.issues.map((issue) => ({
@@ -43,10 +44,18 @@ export const createEvent = asyncHandler(async (req, res) => {
     throw new ApiError(400, "Check your event details.", errors);
   }
 
-  const event = await Event.create({
-    ...result.data,
-    organization: req.organization.id,
-  });
+  const logo = req.file ? await uploadImage(req.file.buffer, "eventdesk/event-logos") : null;
+  let event;
+  try {
+    event = await Event.create({
+      ...result.data,
+      organization: req.organization.id,
+      ...(logo ? { logoUrl: logo.secure_url, logoPublicId: logo.public_id } : {}),
+    });
+  } catch (error) {
+    if (logo) await removeImage(logo.public_id);
+    throw error;
+  }
 
   return res.status(201).json(new ApiResponse(201, { event }, "Draft created."));
 });
@@ -71,7 +80,7 @@ const landingSchema = z.object({
   ),
 });
 
-function ownedEvent(req) {
+export function ownedEvent(req) {
   const { eventId } = req.params;
   if (!/^[a-f0-9]{24}$/i.test(eventId)) throw new ApiError(404, "Event not found.");
   return { _id: eventId, organization: req.organization.id };
@@ -85,18 +94,9 @@ export const getLanding = asyncHandler(async (req, res) => {
   return res.status(200).json(new ApiResponse(200, { event: details, landing }));
 });
 
-function readLandingBody(req) {
-  if (!req.is("multipart/form-data")) return req.body;
-  try {
-    return JSON.parse(req.body?.landing);
-  } catch {
-    throw new ApiError(400, "Invalid landing page details.");
-  }
-}
-
 export const saveLanding = asyncHandler(async (req, res) => {
   const filter = ownedEvent(req);
-  const result = landingSchema.safeParse(readLandingBody(req));
+  const result = landingSchema.safeParse(readImageForm(req, "landing"));
   if (!result.success) {
     throw new ApiError(400, "Check your landing page details.", result.error.issues.map((issue) => ({
       field: issue.path.join("."),
@@ -107,7 +107,7 @@ export const saveLanding = asyncHandler(async (req, res) => {
   const existing = await Event.findOne(filter).select("landing.bannerUrl landingBannerPublicId").lean();
   if (!existing) throw new ApiError(404, "Event not found.");
 
-  const uploaded = req.file ? await uploadLandingBanner(req.file.buffer) : null;
+  const uploaded = req.file ? await uploadImage(req.file.buffer) : null;
   const landing = { ...result.data };
 
   if (uploaded) landing.bannerUrl = uploaded.secure_url;
@@ -123,12 +123,12 @@ export const saveLanding = asyncHandler(async (req, res) => {
     }, { returnDocument: "before" }).select("landingBannerPublicId").lean();
     if (!previous) throw new ApiError(409, "The banner changed while you were editing. Reload the page and try again.");
   } catch (error) {
-    if (uploaded) await removeLandingBanner(uploaded.public_id);
+    if (uploaded) await removeImage(uploaded.public_id);
     throw error;
   }
 
   if (previous.landingBannerPublicId !== publicId) {
-    await removeLandingBanner(previous.landingBannerPublicId);
+    await removeImage(previous.landingBannerPublicId);
   }
 
   return res.status(200).json(new ApiResponse(200, { landing }, "Landing page saved."));
@@ -299,12 +299,13 @@ export const setPublication = asyncHandler(async (req, res) => {
   const event = await Event.findOne(filter).select(publicationFields).lean();
   if (!event) throw new ApiError(404, "Event not found.");
 
+  if (event.status === "cancelled") throw new ApiError(409, "A cancelled event cannot be republished.");
   const status = result.data.published ? "published" : "draft";
   if (status === "published" && Object.values(publicationInfo(event).ready).some((ready) => !ready)) {
     throw new ApiError(409, "Save the landing page, registration form, and ticket settings before publishing.");
   }
 
-  const updated = await updatePublication(filter, event, status);
+  const updated = await updatePublication({ ...filter, status: { $ne: "cancelled" } }, event, status);
   if (!updated) throw new ApiError(404, "Event not found.");
 
   return res.status(200).json(
@@ -319,7 +320,7 @@ export const getPublicEvent = asyncHandler(async (req, res) => {
   }
 
   const event = await Event.findOne({ slug, status: "published" })
-    .select("name description category mode location startsAt endsAt organizerName contactEmail landing registrationFields ticketSettings registrationClosed")
+    .select("name description category mode location startsAt endsAt organizerName contactEmail logoUrl landing registrationFields ticketSettings registrationClosed")
     .lean();
   if (!event) throw new ApiError(404, "This event page is unavailable.");
 
@@ -341,4 +342,44 @@ export const setRegistrationStatus = asyncHandler(async (req, res) => {
   if (!updated) throw new ApiError(404, "Event not found.");
 
   return res.status(200).json(new ApiResponse(200, { publication: publicationInfo(updated) }));
+});
+
+export const getEventDetails = asyncHandler(async (req, res) => {
+  const event = await Event.findOne(ownedEvent(req)).select(eventFields).lean();
+  if (!event) throw new ApiError(404, "Event not found.");
+  return res.status(200).json(new ApiResponse(200, { event }));
+});
+
+export const updateEventDetails = asyncHandler(async (req, res) => {
+  const filter = ownedEvent(req);
+  const result = eventSchema.safeParse(readImageForm(req, "details"));
+  if (!result.success) {
+    throw new ApiError(400, "Check your event details.", result.error.issues.map((issue) => ({
+      field: issue.path.join("."),
+      message: issue.message,
+    })));
+  }
+
+  if (req.file && !await Event.exists(filter)) throw new ApiError(404, "Event not found.");
+  const logo = req.file ? await uploadImage(req.file.buffer, "eventdesk/event-logos") : null;
+  const changes = { ...result.data, ...(logo ? { logoUrl: logo.secure_url, logoPublicId: logo.public_id } : {}) };
+  let before;
+  try {
+    before = await Event.findOneAndUpdate(filter, { $set: changes }, { returnDocument: "before" })
+      .select("logoPublicId").lean();
+    if (!before) throw new ApiError(404, "Event not found.");
+  } catch (error) {
+    if (logo) await removeImage(logo.public_id);
+    throw error;
+  }
+  if (logo) await removeImage(before.logoPublicId);
+  return res.status(200).json(new ApiResponse(200, null, "Event details saved."));
+});
+
+export const cancelEvent = asyncHandler(async (req, res) => {
+  const event = await Event.findOneAndUpdate(ownedEvent(req), {
+    $set: { status: "cancelled", registrationClosed: true },
+  }, { returnDocument: "after" }).select("name status").lean();
+  if (!event) throw new ApiError(404, "Event not found.");
+  return res.status(200).json(new ApiResponse(200, { event }, "Event cancelled."));
 });

@@ -16,13 +16,13 @@ function isConfigured() {
   return true;
 }
 
-export async function uploadLandingBanner(buffer) {
+export async function uploadImage(buffer, folder = "eventdesk/banners") {
   if (!isConfigured()) throw new ApiError(503, "Image uploads are not configured on the API.");
 
   try {
     return await new Promise((resolve, reject) => {
       cloudinary.uploader.upload_stream({
-        folder: "eventdesk/banners",
+        folder,
         resource_type: "image",
         allowed_formats: ["jpg", "jpeg", "png", "webp"],
       }, (error, result) => {
@@ -31,15 +31,15 @@ export async function uploadLandingBanner(buffer) {
       }).end(buffer);
     });
   } catch {
-    throw new ApiError(502, "Could not upload the banner. Check the image and try again.");
+    throw new ApiError(502, "Could not upload the image. Check the image and try again.");
   }
 }
 
-export async function removeLandingBanner(publicId) {
+export async function removeImage(publicId) {
   if (!publicId || !isConfigured()) return;
   try {
     await cloudinary.uploader.destroy(publicId, { resource_type: "image", invalidate: true });
   } catch {
-    console.warn("Cloudinary could not remove a replaced event banner.");
+    console.warn("Cloudinary could not remove a replaced image.");
   }
 }

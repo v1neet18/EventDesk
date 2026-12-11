@@ -59,9 +59,11 @@ const eventSchema = new mongoose.Schema({
   registrationFields: { type: [registrationFieldSchema], default: undefined },
   landingBannerPublicId: String,
   slug: String,
+  logoUrl: String,
+  logoPublicId: String,
   registrationClosed: { type: Boolean, default: false },
   registrationVersion: { type: Number, default: 0 },
-  status: { type: String, enum: ["draft", "published"], default: "draft" },
+  status: { type: String, enum: ["draft", "published", "cancelled"], default: "draft" },
 }, { timestamps: true });
 
 eventSchema.index({ slug: 1 }, { unique: true, sparse: true });
