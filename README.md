@@ -66,6 +66,8 @@ The terminal prints `MongoDB connected` before Express starts. Open
 | `POST` | `/api/auth/login` | Sign in and receive an HTTP-only session cookie |
 | `GET` | `/api/auth/session` | Return the signed-in organization |
 | `POST` | `/api/auth/logout` | Revoke the session and clear its cookie |
+| `GET` | `/api/events` | List event drafts owned by the signed-in organization |
+| `POST` | `/api/events` | Create an event draft for the signed-in organization |
 
 Signup accepts `name`, `email`, `phone`, `password`, and an optional
 `description` as JSON. It returns `201` with `data.organization`, `400`
@@ -125,6 +127,18 @@ Browser clients must use `credentials: 'include'` for requests to the auth
 API. The cookie uses `SameSite=Lax` and requires HTTPS in production, so
 use the same site for the deployed frontend and API.
 
+## Test event drafts in the browser
+
+1. Sign in and choose **Create event** from the dashboard.
+2. Enter the event details and try an end time before its start. The form
+   should show a validation error.
+3. Fix the time and save. The dashboard should show the new draft.
+4. Refresh, then sign in as a second organization. The first organization's
+   draft should appear only for its owner.
+
+Event times are entered in the organizer's device time zone and stored as
+UTC timestamps. Event drafts are private to the organization that owns them.
+
 ## Data model
 
 The `Organization` model defines the organization name, email, phone,
@@ -133,6 +147,9 @@ unique index on email and excludes the password hash from default queries.
 
 Sessions store a token hash, an organization reference, and an expiry time.
 
+An `Event` belongs to one organization and stores its basic details, date
+range, and draft status.
+
 ## Current status
 
 - The React frontend supports signup, sign-in, a protected dashboard, and sign-out.
@@ -140,4 +157,4 @@ Sessions store a token hash, an organization reference, and an expiry time.
 - The backend connects to MongoDB Atlas before accepting requests.
 - The signup API validates account details and hashes passwords before saving.
 - The API supports organization login, logout, and session lookup.
-- Redux restores the organization session on refresh. Event management is pending.
+- Redux restores the organization session on refresh. Organizers can create and list private event drafts.

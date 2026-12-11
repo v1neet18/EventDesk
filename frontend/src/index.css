@@ -62,3 +62,13 @@ input, textarea { width: 100%; min-width: 0; padding: .65rem .75rem; color: var(
   .site-header, .hero { width: calc(100% - 2rem); }
   .site-header .button-link { padding: .55rem .7rem; }
 }
+
+select { font: inherit; padding: .65rem .75rem; border: 1px solid #b5aec8; border-radius: .6rem; background: #fbfaff; color: var(--ink); }
+.event-dates { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); }
+.events-heading { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem; justify-content: space-between; }
+.events-heading h2 { margin: 0; }
+.events-list { list-style: none; padding: 0; }
+.events-list li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; border-bottom: 1px solid var(--line); padding: .75rem 0; overflow-wrap: anywhere; }
+.events-list p { margin: 0; color: var(--muted); }
+.event-status { background: #f1ebff; border-radius: 1rem; padding: .15rem .65rem; text-transform: capitalize; }
+section[aria-labelledby="events-heading"] { margin: 1.5rem 0; }

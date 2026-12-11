@@ -1,6 +1,7 @@
 import { useSelector } from "react-redux";
 import { Navigate, Route, Routes } from "react-router-dom";
 import AuthForm from "../components/AuthForm.jsx";
+import CreateEventPage from "../pages/CreateEventPage.jsx";
 import DashboardPage from "../pages/DashboardPage.jsx";
 import HomePage from "../pages/HomePage.jsx";
 
@@ -12,6 +13,7 @@ export default function AppRoutes() {
       <Route path="/" element={<HomePage />} />
       <Route path="/signup" element={isLoggedIn ? <Navigate to="/dashboard" replace /> : <AuthForm key="signup" isSignup />} />
       <Route path="/login" element={isLoggedIn ? <Navigate to="/dashboard" replace /> : <AuthForm key="login" />} />
+      <Route path="/events/new" element={isLoggedIn ? <CreateEventPage /> : <Navigate to="/login" replace />} />
       <Route path="/dashboard" element={isLoggedIn ? <DashboardPage /> : <Navigate to="/login" replace />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
