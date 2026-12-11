@@ -1,5 +1,23 @@
 import mongoose from "mongoose";
 
+const sectionSchema = new mongoose.Schema({
+  key: String,
+  type: String,
+  heading: String,
+  content: String,
+}, { _id: false });
+
+const landingSchema = new mongoose.Schema({
+  heading: String,
+  summary: String,
+  highlights: String,
+  bannerUrl: String,
+  accentColor: String,
+  backgroundColor: String,
+  font: String,
+  sections: [sectionSchema],
+}, { _id: false });
+
 const eventSchema = new mongoose.Schema({
   organization: {
     type: mongoose.Schema.Types.ObjectId,
@@ -15,6 +33,8 @@ const eventSchema = new mongoose.Schema({
   endsAt: { type: Date, required: true },
   organizerName: { type: String, required: true, trim: true },
   contactEmail: { type: String, required: true, trim: true, lowercase: true },
+  landing: landingSchema,
+  landingBannerPublicId: String,
   status: { type: String, enum: ["draft"], default: "draft" },
 }, { timestamps: true });
 

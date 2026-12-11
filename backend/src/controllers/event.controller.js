@@ -1,3 +1,4 @@
+import { removeLandingBanner, uploadLandingBanner } from "../utils/cloudinary.js";
 import { z } from "zod";
 import Event from "../models/event.model.js";
 import { ApiError } from "../utils/ApiError.js";
@@ -47,4 +48,87 @@ export const createEvent = asyncHandler(async (req, res) => {
   });
 
   return res.status(201).json(new ApiResponse(201, { event }, "Draft created."));
+});
+
+const color = z.string().regex(/^#[0-9a-f]{6}$/i, "Use a six-digit hex color.");
+const landingSchema = z.object({
+  heading: z.string().trim().min(1).max(120),
+  summary: z.string().trim().min(1).max(4000),
+  highlights: z.string().trim().max(1200),
+  bannerUrl: z.union([z.literal(""), z.string().max(2048).url().refine((url) => url.startsWith("https://"), "Use an HTTPS image URL.")]),
+  accentColor: color,
+  backgroundColor: color,
+  font: z.enum(["system", "serif", "mono"]),
+  sections: z.array(z.object({
+    key: z.uuid(),
+    type: z.enum(["about", "schedule", "speakers", "sponsors", "venue", "faq", "contact"]),
+    heading: z.string().trim().min(1).max(120),
+    content: z.string().trim().max(4000),
+  })).max(12).refine(
+    (sections) => new Set(sections.map(({ key }) => key)).size === sections.length,
+    "Section IDs must be unique.",
+  ),
+});
+
+function ownedEvent(req) {
+  const { eventId } = req.params;
+  if (!/^[a-f0-9]{24}$/i.test(eventId)) throw new ApiError(404, "Event not found.");
+  return { _id: eventId, organization: req.organization.id };
+}
+
+export const getLanding = asyncHandler(async (req, res) => {
+  const event = await Event.findOne(ownedEvent(req)).select(`${eventFields} landing`).lean();
+  if (!event) throw new ApiError(404, "Event not found.");
+
+  const { landing, ...details } = event;
+  return res.status(200).json(new ApiResponse(200, { event: details, landing }));
+});
+
+function readLandingBody(req) {
+  if (!req.is("multipart/form-data")) return req.body;
+  try {
+    return JSON.parse(req.body?.landing);
+  } catch {
+    throw new ApiError(400, "Invalid landing page details.");
+  }
+}
+
+export const saveLanding = asyncHandler(async (req, res) => {
+  const filter = ownedEvent(req);
+  const result = landingSchema.safeParse(readLandingBody(req));
+  if (!result.success) {
+    throw new ApiError(400, "Check your landing page details.", result.error.issues.map((issue) => ({
+      field: issue.path.join("."),
+      message: issue.message,
+    })));
+  }
+
+  const existing = await Event.findOne(filter).select("landing.bannerUrl landingBannerPublicId").lean();
+  if (!existing) throw new ApiError(404, "Event not found.");
+
+  const uploaded = req.file ? await uploadLandingBanner(req.file.buffer) : null;
+  const landing = { ...result.data };
+
+  if (uploaded) landing.bannerUrl = uploaded.secure_url;
+
+  const publicId = uploaded?.public_id
+    ?? (landing.bannerUrl === existing.landing?.bannerUrl ? existing.landingBannerPublicId : "");
+
+  let previous;
+  try {
+    const currentBanner = existing.landingBannerPublicId || { $in: [null, ""] };
+    previous = await Event.findOneAndUpdate({ ...filter, landingBannerPublicId: currentBanner }, {
+      $set: { landing, landingBannerPublicId: publicId ?? "" },
+    }, { returnDocument: "before" }).select("landingBannerPublicId").lean();
+    if (!previous) throw new ApiError(409, "The banner changed while you were editing. Reload the page and try again.");
+  } catch (error) {
+    if (uploaded) await removeLandingBanner(uploaded.public_id);
+    throw error;
+  }
+
+  if (previous.landingBannerPublicId !== publicId) {
+    await removeLandingBanner(previous.landingBannerPublicId);
+  }
+
+  return res.status(200).json(new ApiResponse(200, { landing }, "Landing page saved."));
 });

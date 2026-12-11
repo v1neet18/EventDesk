@@ -2,13 +2,14 @@ const baseUrl = (import.meta.env.VITE_API_BASE_URL || "http://localhost:3001").r
 
 export async function requestApi(path, { body, method = "GET", signal } = {}) {
   let response;
+  const isMultipart = body instanceof FormData;
 
   try {
     response = await fetch(`${baseUrl}/api${path}`, {
       method,
       credentials: "include",
-      headers: body ? { "Content-Type": "application/json" } : undefined,
-      body: body ? JSON.stringify(body) : undefined,
+      headers: body && !isMultipart ? { "Content-Type": "application/json" } : undefined,
+      body: body && !isMultipart ? JSON.stringify(body) : body,
       signal,
     });
   } catch (error) {

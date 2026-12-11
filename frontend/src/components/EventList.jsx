@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { eventApi } from "../services/events.js";
 
@@ -38,7 +39,10 @@ export default function EventList() {
       {events.map((event) => (
         <li key={event._id}>
           <div><strong>{event.name}</strong><p>{event.category} · {dateFormat.format(new Date(event.startsAt))}</p></div>
-          <span className="event-status">{event.status}</span>
+          <div>
+            <span className="event-status">{event.status}</span>
+            <p><Link to={`/events/${event._id}/landing`}>Edit landing page</Link></p>
+          </div>
         </li>
       ))}
     </ul>

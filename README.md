@@ -139,6 +139,31 @@ use the same site for the deployed frontend and API.
 Event times are entered in the organizer's device time zone and stored as
 UTC timestamps. Event drafts are private to the organization that owns them.
 
+## Test the landing page builder
+
+1. Sign in and choose **Edit landing page** next to an event draft.
+2. Change the heading, add and reorder two sections, and change the theme.
+   Check that the preview updates as you edit.
+3. Save the page and refresh. Check that content, theme, and section order
+   are restored.
+4. Open the builder URL using a different organization account. The API
+   should return 404.
+
+### Configure Cloudinary banner uploads
+
+Create or sign in to a Cloudinary account. In the Cloudinary console, find
+your product environment's cloud name, API key, and API secret. Add them to
+`backend/.env` using the names in `backend/.env.sample` and restart Express.
+Keep these values on the backend. The API can still save text and theme
+changes without Cloudinary credentials.
+
+Select a JPEG, PNG, or WebP banner up to 5 MB in the landing builder.
+The preview uses the local file immediately. **Save landing page** uploads
+it and stores its secure URL. Refresh the builder to confirm it is saved.
+Try replacing and removing the banner, then save and refresh after each change.
+
+Public publishing is pending.
+
 ## Data model
 
 The `Organization` model defines the organization name, email, phone,
@@ -148,7 +173,7 @@ unique index on email and excludes the password hash from default queries.
 Sessions store a token hash, an organization reference, and an expiry time.
 
 An `Event` belongs to one organization and stores its basic details, date
-range, and draft status.
+range, draft status, and landing page content and styles.
 
 ## Current status
 
@@ -158,3 +183,4 @@ range, and draft status.
 - The signup API validates account details and hashes passwords before saving.
 - The API supports organization login, logout, and session lookup.
 - Redux restores the organization session on refresh. Organizers can create and list private event drafts.
+- Organizers can customize and preview an event landing page before publishing.
