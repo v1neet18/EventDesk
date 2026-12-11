@@ -1,8 +1,17 @@
 import { Router } from "express";
-import { signup } from "../controllers/auth.controller.js";
+import { getSession, login, logout, signup } from "../controllers/auth.controller.js";
+import { requireAuth } from "../middleware/auth.middleware.js";
 
 const router = Router();
 
+router.use((_req, res, next) => {
+  res.set("Cache-Control", "no-store");
+  next();
+});
+
 router.post("/signup", signup);
+router.post("/login", login);
+router.get("/session", requireAuth, getSession);
+router.post("/logout", logout);
 
 export default router;

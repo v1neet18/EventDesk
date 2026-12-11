@@ -1,9 +1,19 @@
+import { randomBytes } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 import Organization from "../models/organization.model.js";
 import { ApiError } from "../utils/ApiError.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
+
+import Session from "../models/session.model.js";
+import {
+  hashSessionToken,
+  readSessionToken,
+  sessionCookieName,
+  sessionCookieOptions,
+  sessionMaxAge,
+} from "../utils/session.js";
 
 const signupSchema = z.object({
   name: z.string().trim().min(1).max(120),
@@ -17,6 +27,23 @@ const signupSchema = z.object({
   ),
   description: z.string().trim().max(1000).optional(),
 });
+
+const loginSchema = z.object({
+  email: z.string().trim().email().max(254).toLowerCase(),
+  password: z.string().min(1).refine(
+    (password) => Buffer.byteLength(password, "utf8") <= 72,
+  ),
+});
+
+function organizationProfile(organization) {
+  return {
+    id: organization.id,
+    name: organization.name,
+    email: organization.email,
+    phone: organization.phone,
+    description: organization.description,
+  };
+}
 
 export const signup = asyncHandler(async (req, res) => {
   const result = signupSchema.safeParse(req.body);
@@ -55,15 +82,63 @@ export const signup = asyncHandler(async (req, res) => {
     new ApiResponse(
       201,
       {
-        organization: {
-          id: organization.id,
-          name: organization.name,
-          email: organization.email,
-          phone: organization.phone,
-          description: organization.description,
-        },
+        organization: organizationProfile(organization),
       },
       "Organization created.",
     ),
   );
+});
+
+export const login = asyncHandler(async (req, res) => {
+  const result = loginSchema.safeParse(req.body);
+
+  if (!result.success) {
+    throw new ApiError(400, "Enter a valid email and password.");
+  }
+
+  const { email, password } = result.data;
+  const organization = await Organization.findOne({ email }).select("+passwordHash");
+  const validPassword = organization && await bcrypt.compare(password, organization.passwordHash);
+
+  if (!validPassword) {
+    throw new ApiError(401, "Invalid email or password.");
+  }
+
+  const previousToken = readSessionToken(req);
+  if (previousToken) {
+    await Session.deleteOne({ tokenHash: hashSessionToken(previousToken) });
+  }
+
+  const token = randomBytes(32).toString("hex");
+
+  await Session.create({
+    tokenHash: hashSessionToken(token),
+    organization: organization.id,
+    expiresAt: new Date(Date.now() + sessionMaxAge),
+  });
+
+  res.cookie(sessionCookieName, token, {
+    ...sessionCookieOptions,
+    maxAge: sessionMaxAge,
+  });
+
+  return res.status(200).json(
+    new ApiResponse(200, { organization: organizationProfile(organization) }, "Signed in."),
+  );
+});
+
+export const getSession = asyncHandler(async (req, res) => {
+  return res.status(200).json(
+    new ApiResponse(200, { organization: organizationProfile(req.organization) }),
+  );
+});
+
+export const logout = asyncHandler(async (req, res) => {
+  const token = readSessionToken(req);
+  if (token) {
+    await Session.deleteOne({ tokenHash: hashSessionToken(token) });
+  }
+
+  res.clearCookie(sessionCookieName, sessionCookieOptions);
+  return res.status(200).json(new ApiResponse(200, null, "Signed out."));
 });

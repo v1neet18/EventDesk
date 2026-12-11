@@ -2,11 +2,14 @@ import app from "./app.js";
 import connectDB from "./db/connectDB.js";
 import Organization from "./models/organization.model.js";
 
+import Session from "./models/session.model.js";
+
 const port = Number(process.env.PORT ?? 3001);
 
 try {
   await connectDB();
   await Organization.init();
+  await Session.init();
 
   app.listen(port, () => {
     console.log(`EventDesk API running at http://localhost:${port}`);

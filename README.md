@@ -63,10 +63,46 @@ The terminal prints `MongoDB connected` before Express starts. Open
 | --- | --- | --- |
 | GET | `/api/health` | Check whether Express is running |
 | POST | `/api/auth/signup` | Create an organization account |
+| `POST` | `/api/auth/login` | Sign in and receive an HTTP-only session cookie |
+| `GET` | `/api/auth/session` | Return the signed-in organization |
+| `POST` | `/api/auth/logout` | Revoke the session and clear its cookie |
 
 Signup accepts `name`, `email`, `phone`, `password`, and an optional
 `description` as JSON. It returns `201` with `data.organization`, `400`
 for invalid input, or `409` for an existing email.
+
+### Test organization authentication in PowerShell
+
+With the backend running, open a second PowerShell terminal. This creates a
+new test organization in the configured database.
+
+```powershell
+$api = 'http://localhost:3001/api/auth'
+$email = "organizer-$([guid]::NewGuid().ToString('N'))@example.com"
+$password = 'DemoPassword123!'
+$signup = @{
+  name = 'EventDesk Demo'
+  email = $email
+  phone = '+919876543210'
+  password = $password
+} | ConvertTo-Json
+$login = @{ email = $email; password = $password } | ConvertTo-Json
+
+Invoke-RestMethod "$api/signup" -Method Post -ContentType 'application/json' -Body $signup
+Invoke-RestMethod "$api/login" -Method Post -ContentType 'application/json' -Body $login -SessionVariable organizerSession
+Invoke-RestMethod "$api/session" -WebSession $organizerSession
+Invoke-RestMethod "$api/logout" -Method Post -WebSession $organizerSession
+Invoke-RestMethod "$api/session" -WebSession $organizerSession
+```
+
+Expect `201`, `200`, `200`, `200`, then an HTTP `401` error. PowerShell's
+`-SessionVariable` captures the login cookie and `-WebSession` reuses it.
+To check invalid credentials, retry login with a different password and
+expect `401`. Repeating the signup body returns `409`.
+
+Browser clients must use `credentials: 'include'` for requests to the auth
+API. The cookie uses `SameSite=Lax` and requires HTTPS in production, so
+use the same site for the deployed frontend and API.
 
 ## Data model
 
@@ -74,10 +110,13 @@ The `Organization` model defines the organization name, email, phone,
 password hash, logo URL, description, and timestamps. The schema defines a
 unique index on email and excludes the password hash from default queries.
 
+Sessions store a token hash, an organization reference, and an expiry time.
+
 ## Current status
 
 - The React frontend displays the EventDesk welcome page.
 - The Express health endpoint is reachable from the frontend through CORS.
 - The backend connects to MongoDB Atlas before accepting requests.
 - The signup API validates account details and hashes passwords before saving.
-- The React signup page, login, and session handling are pending.
+- The API supports organization login, logout, and session lookup.
+- React signup and login screens and Redux auth integration are pending.
