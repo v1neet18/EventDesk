@@ -1,3 +1,4 @@
+import Registration from "./models/registration.model.js";
 import Event from "./models/event.model.js";
 import app from "./app.js";
 import connectDB from "./db/connectDB.js";
@@ -12,6 +13,7 @@ try {
   await Organization.init();
   await Session.init();
   await Event.init();
+  await Registration.init();
 
   app.listen(port, () => {
     console.log(`EventDesk API running at http://localhost:${port}`);

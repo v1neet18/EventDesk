@@ -43,6 +43,21 @@ export default function PublicationPage() {
     }
   }
 
+  async function changeRegistration(closed) {
+    setPending(true);
+    setError("");
+    setMessage("");
+    try {
+      const result = await eventApi.setRegistrationStatus(eventId, closed);
+      setPublication(result.publication);
+      setMessage(closed ? "Registration closed." : "Registration follows the configured dates and capacity.");
+    } catch (error) {
+      setError(error.message);
+    } finally {
+      setPending(false);
+    }
+  }
+
   async function copyLink(link) {
     setMessage("");
     setError("");
@@ -78,6 +93,11 @@ export default function PublicationPage() {
           <div className="publish-actions">
             <button type="button" onClick={() => copyLink(publicLink)}>Copy link</button>
             <Link to={publicPath} target="_blank" rel="noreferrer">Open public page</Link>
+          </div>
+          <div className="publish-actions">
+            <button type="button" disabled={pending} onClick={() => changeRegistration(!publication.registrationClosed)}>
+              {publication.registrationClosed ? "Reopen registration" : "Close registration"}
+            </button>
           </div>
           <button type="button" disabled={pending} onClick={() => changePublication(false)}>{pending ? "Unpublishing…" : "Unpublish event"}</button>
         </>

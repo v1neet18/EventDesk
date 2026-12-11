@@ -11,5 +11,7 @@ export const eventApi = {
   publication: (eventId, signal) => requestApi(`/events/${eventId}/publication`, { signal }),
   setPublication: (eventId, published) => requestApi(`/events/${eventId}/publication`, { method: "PUT", body: { published } }),
   publicEvent: (slug, signal) => requestApi(`/public/events/${encodeURIComponent(slug)}`, { signal }),
+  register: (slug, body) => requestApi(`/public/events/${encodeURIComponent(slug)}/registrations`, { method: "POST", body }),
+  setRegistrationStatus: (eventId, closed) => requestApi(`/events/${eventId}/registration-status`, { method: "PUT", body: { closed } }),
   create: (body) => requestApi("/events", { method: "POST", body }),
 };

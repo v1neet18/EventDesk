@@ -1,3 +1,4 @@
+import { registerParticipant } from "../controllers/registration.controller.js";
 import { Router } from "express";
 import { getPublicEvent } from "../controllers/event.controller.js";
 
@@ -8,5 +9,7 @@ router.use((_req, res, next) => {
   next();
 });
 router.get("/:slug", getPublicEvent);
+
+router.post("/:slug/registrations", registerParticipant);
 
 export default router;

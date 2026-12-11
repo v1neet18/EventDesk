@@ -172,7 +172,7 @@ dropdowns, radio buttons, and checkboxes. The form preview updates as you
 edit. Save and refresh to check that the fields and their options persist.
 
 The builder supports short text, long text, email, phone, number, dropdown,
-radio, checkbox, and date fields. Public registration is pending.
+radio, checkbox, and date fields. The saved form appears on the public event page.
 
 ## Test ticket settings
 
@@ -181,8 +181,7 @@ Choose **Ticket settings** for a draft. Set General to 50, add Student with
 75 category seats and 60 maximum possible registrations. Choose opening and
 closing times, then save and refresh. Check that the values persist.
 
-Ticket limits and dates are saved per event. Actual seat availability and
-enforcement will be added with public registration.
+Ticket limits and dates are saved per event. The public page shows remaining seats and the API enforces both limits.
 
 ## Publish and test a public event link
 
@@ -208,7 +207,23 @@ configure the frontend's `VITE_API_BASE_URL` and the API's
 `FRONTEND_ORIGIN`, and share the deployed event link. Serve the frontend and
 API on the same site for organizer login cookies, and configure the frontend
 host to serve `index.html` for direct links such as `/event/techfest-2027`.
-Accepting participant registrations is pending.
+Published pages accept free participant registrations.
+## Test public registration and seat limits
+
+1. Set an event's registration window to include the current time. Give
+   General one seat, Student two seats, and set the event-wide limit to two.
+2. Publish and open the public link in a signed-out browser. Register once
+   for General. The confirmation displays a unique registration ID.
+3. Reload. General should show zero remaining and Student should still be
+   selectable. Register for Student and reload again. The event should
+   now show Sold out despite Student having another category seat.
+4. For a concurrency check, set up a fresh event with one seat, open its
+   link in two windows, fill both forms, and submit them together. Only one
+   should confirm. MongoDB transactions require Atlas or a replica set.
+5. On an event with seats left, use **Close registration** in its publishing
+   settings. The public page should show Closed. Reopen it to use the
+   configured dates and limits again.
+
 ## Data model
 
 The `Organization` model defines the organization name, email, phone,
@@ -219,6 +234,9 @@ Sessions store a token hash, an organization reference, and an expiry time.
 
 An `Event` belongs to one organization and stores its basic details, date
 range, draft status, and landing page content and styles.
+
+A `Registration` belongs to an event and stores its confirmation ID,
+ticket selection, submitted answers, and the field labels at registration time.
 
 ## Current status
 
@@ -232,3 +250,4 @@ range, draft status, and landing page content and styles.
 - Organizers can configure and preview an event registration form.
 - Organizers can configure free ticket categories, capacity, and registration dates.
 - Organizers can publish and unpublish event pages with stable public links.
+- Visitors can register for published events. The API enforces ticket limits and registration dates.

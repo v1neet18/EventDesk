@@ -1,3 +1,4 @@
+import { getAvailability } from "../utils/registrationAvailability.js";
 import { removeLandingBanner, uploadLandingBanner } from "../utils/cloudinary.js";
 import { z } from "zod";
 import Event from "../models/event.model.js";
@@ -236,13 +237,14 @@ export const saveTickets = asyncHandler(async (req, res) => {
   return res.status(200).json(new ApiResponse(200, { tickets: event.ticketSettings }, "Ticket settings saved."));
 });
 
-const publicationFields = "name status slug landing.heading registrationFields.key ticketSettings.categories.key";
+const publicationFields = "name status slug registrationClosed landing.heading registrationFields.key ticketSettings.categories.key";
 
 function publicationInfo(event) {
   return {
     name: event.name,
     status: event.status,
     slug: event.slug,
+    registrationClosed: Boolean(event.registrationClosed),
     ready: {
       landing: Boolean(event.landing?.heading),
       registration: Boolean(event.registrationFields?.length),
@@ -317,12 +319,26 @@ export const getPublicEvent = asyncHandler(async (req, res) => {
   }
 
   const event = await Event.findOne({ slug, status: "published" })
-    .select("name description category mode location startsAt endsAt organizerName contactEmail landing registrationFields ticketSettings")
+    .select("name description category mode location startsAt endsAt organizerName contactEmail landing registrationFields ticketSettings registrationClosed")
     .lean();
   if (!event) throw new ApiError(404, "This event page is unavailable.");
 
-  const { _id, ...details } = event;
+  const { _id, registrationClosed, ...details } = event;
+  details.availability = await getAvailability(event);
   if (details.mode === "online") delete details.location;
 
   return res.status(200).json(new ApiResponse(200, { event: details }));
+});
+
+export const setRegistrationStatus = asyncHandler(async (req, res) => {
+  const filter = ownedEvent(req);
+  const result = z.object({ closed: z.boolean() }).safeParse(req.body);
+  if (!result.success) throw new ApiError(400, "Choose whether registration should be closed.");
+
+  const updated = await Event.findOneAndUpdate(filter, { $set: { registrationClosed: result.data.closed } }, {
+    returnDocument: "after",
+  }).select(publicationFields).lean();
+  if (!updated) throw new ApiError(404, "Event not found.");
+
+  return res.status(200).json(new ApiResponse(200, { publication: publicationInfo(updated) }));
 });
