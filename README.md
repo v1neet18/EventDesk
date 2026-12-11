@@ -164,6 +164,16 @@ Try replacing and removing the banner, then save and refresh after each change.
 
 Public publishing is pending.
 
+## Test the registration form builder
+
+On the dashboard, choose **Edit registration form** for a draft. Add or
+remove fields, mark fields required, and enter one option per line for
+dropdowns, radio buttons, and checkboxes. The form preview updates as you
+edit. Save and refresh to check that the fields and their options persist.
+
+The builder supports short text, long text, email, phone, number, dropdown,
+radio, checkbox, and date fields. Public registration is pending.
+
 ## Data model
 
 The `Organization` model defines the organization name, email, phone,
@@ -184,3 +194,4 @@ range, draft status, and landing page content and styles.
 - The API supports organization login, logout, and session lookup.
 - Redux restores the organization session on refresh. Organizers can create and list private event drafts.
 - Organizers can customize and preview an event landing page before publishing.
+- Organizers can configure and preview an event registration form.

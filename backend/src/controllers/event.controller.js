@@ -132,3 +132,56 @@ export const saveLanding = asyncHandler(async (req, res) => {
 
   return res.status(200).json(new ApiResponse(200, { landing }, "Landing page saved."));
 });
+
+const choiceTypes = new Set(["select", "radio", "checkbox"]);
+
+const registrationFieldSchema = z.object({
+  key: z.uuid(),
+  label: z.string().trim().min(1).max(100),
+  type: z.enum(["text", "textarea", "email", "phone", "number", "select", "radio", "checkbox", "date"]),
+  required: z.boolean(),
+  options: z.array(z.string().trim().min(1).max(100)).max(20),
+}).superRefine(({ type, options }, context) => {
+  if (choiceTypes.has(type) && !options.length) {
+    context.addIssue({ code: "custom", path: ["options"], message: "Add at least one option for choice fields." });
+  }
+  if (!choiceTypes.has(type) && options.length) {
+    context.addIssue({ code: "custom", path: ["options"], message: "This field type does not accept options." });
+  }
+  if (new Set(options.map((option) => option.toLowerCase())).size !== options.length) {
+    context.addIssue({ code: "custom", path: ["options"], message: "Choice options must be unique." });
+  }
+});
+
+const registrationFormSchema = z.object({
+  fields: z.array(registrationFieldSchema).min(1).max(20).refine(
+    (fields) => new Set(fields.map(({ key }) => key)).size === fields.length,
+    "Field IDs must be unique.",
+  ),
+});
+
+export const getRegistrationForm = asyncHandler(async (req, res) => {
+  const event = await Event.findOne(ownedEvent(req)).select("name registrationFields").lean();
+  if (!event) throw new ApiError(404, "Event not found.");
+
+  const { registrationFields, ...details } = event;
+  return res.status(200).json(new ApiResponse(200, { event: details, fields: registrationFields ?? null }));
+});
+
+export const saveRegistrationForm = asyncHandler(async (req, res) => {
+  const filter = ownedEvent(req);
+  const result = registrationFormSchema.safeParse(req.body);
+  if (!result.success) {
+    throw new ApiError(400, "Check your registration form.", result.error.issues.map((issue) => ({
+      field: issue.path.join("."),
+      message: issue.message,
+    })));
+  }
+
+  const event = await Event.findOneAndUpdate(filter, { $set: { registrationFields: result.data.fields } }, {
+    returnDocument: "after",
+  }).select("registrationFields").lean();
+  if (!event) throw new ApiError(404, "Event not found.");
+
+  return res.status(200).json(new ApiResponse(200, { fields: event.registrationFields }, "Registration form saved."));
+});

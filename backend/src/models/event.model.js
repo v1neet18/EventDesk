@@ -18,6 +18,14 @@ const landingSchema = new mongoose.Schema({
   sections: [sectionSchema],
 }, { _id: false });
 
+const registrationFieldSchema = new mongoose.Schema({
+  key: String,
+  label: String,
+  type: String,
+  required: Boolean,
+  options: [String],
+}, { _id: false });
+
 const eventSchema = new mongoose.Schema({
   organization: {
     type: mongoose.Schema.Types.ObjectId,
@@ -34,6 +42,7 @@ const eventSchema = new mongoose.Schema({
   organizerName: { type: String, required: true, trim: true },
   contactEmail: { type: String, required: true, trim: true, lowercase: true },
   landing: landingSchema,
+  registrationFields: { type: [registrationFieldSchema], default: undefined },
   landingBannerPublicId: String,
   status: { type: String, enum: ["draft"], default: "draft" },
 }, { timestamps: true });

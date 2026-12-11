@@ -42,6 +42,7 @@ export default function EventList() {
           <div>
             <span className="event-status">{event.status}</span>
             <p><Link to={`/events/${event._id}/landing`}>Edit landing page</Link></p>
+            <p><Link to={`/events/${event._id}/registration-form`}>Edit registration form</Link></p>
           </div>
         </li>
       ))}
