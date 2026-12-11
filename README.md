@@ -224,6 +224,34 @@ Published pages accept free participant registrations.
    settings. The public page should show Closed. Reopen it to use the
    configured dates and limits again.
 
+## Configure registration confirmation email
+
+For development, open a Mailtrap Email Sandbox and copy the SMTP settings
+from its SMTP integration tab. Add them in `backend/.env` using the names
+from `backend/.env.sample` and restart Express.
+
+```dotenv
+SMTP_HOST=sandbox.smtp.mailtrap.io
+SMTP_PORT=2525
+SMTP_USER=your_sandbox_username
+SMTP_PASS=your_sandbox_password
+SMTP_FROM="EventDesk <no-reply@example.com>"
+```
+
+The sandbox captures the email for inspection. For real email delivery,
+configure your sending provider's SMTP settings and an approved sender.
+Keep credentials in `backend/.env`.
+
+To test, add a required **Email** field to the event's registration form and
+open its published page with tickets available. Submit as a visitor and
+compare the event name, ticket name, and registration ID on the confirmation
+screen with the email in Mailtrap.
+
+The first filled Email field is used when the form has more than one.
+Registrations without an email address still confirm on screen. If SMTP
+fails, the registration stays saved and the confirmation screen still
+provides the registration ID.
+
 ## Data model
 
 The `Organization` model defines the organization name, email, phone,
@@ -251,3 +279,4 @@ ticket selection, submitted answers, and the field labels at registration time.
 - Organizers can configure free ticket categories, capacity, and registration dates.
 - Organizers can publish and unpublish event pages with stable public links.
 - Visitors can register for published events. The API enforces ticket limits and registration dates.
+- Registration confirmation emails can be sent through a configured SMTP provider.

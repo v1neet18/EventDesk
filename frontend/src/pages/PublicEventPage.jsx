@@ -73,6 +73,10 @@ export default function PublicEventPage() {
             <p>You’re registered for <strong>{confirmation.eventName}</strong>.</p>
             <p>Ticket: {confirmation.ticketName}</p>
             <p>Registration ID: <strong>{confirmation.confirmationId}</strong></p>
+            {confirmation.emailStatus === "sent" && <p>A confirmation email was sent.</p>}
+            {["failed", "unavailable"].includes(confirmation.emailStatus) && (
+              <p>The confirmation email could not be sent. Keep your registration ID for your records.</p>
+            )}
           </div>
         ) : (
           <>

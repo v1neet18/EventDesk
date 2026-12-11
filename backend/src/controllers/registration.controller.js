@@ -1,3 +1,4 @@
+import { sendRegistrationConfirmation } from "../utils/mailer.js";
 import { randomUUID } from "node:crypto";
 import mongoose from "mongoose";
 import { z } from "zod";
@@ -92,8 +93,14 @@ export const registerParticipant = asyncHandler(async (req, res) => {
       answers,
     }], { session });
 
-    return { confirmationId, eventName: event.name, ticketName: ticket.name };
+    const recipient = answers.find(({ type }) => type === "email")?.value;
+    return { confirmationId, eventName: event.name, ticketName: ticket.name, recipient };
   });
 
-  return res.status(201).json(new ApiResponse(201, { registration: result }, "Registration confirmed."));
+  const { recipient, ...registration } = result;
+  const emailStatus = await sendRegistrationConfirmation({ ...registration, recipient });
+
+  return res.status(201).json(
+    new ApiResponse(201, { registration: { ...registration, emailStatus } }, "Registration confirmed."),
+  );
 });
