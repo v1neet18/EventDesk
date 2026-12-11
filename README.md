@@ -162,7 +162,7 @@ The preview uses the local file immediately. **Save landing page** uploads
 it and stores its secure URL. Refresh the builder to confirm it is saved.
 Try replacing and removing the banner, then save and refresh after each change.
 
-Public publishing is pending.
+Saved landing pages can be published from the event dashboard.
 
 ## Test the registration form builder
 
@@ -184,6 +184,31 @@ closing times, then save and refresh. Check that the values persist.
 Ticket limits and dates are saved per event. Actual seat availability and
 enforcement will be added with public registration.
 
+## Publish and test a public event link
+
+Save the landing page, registration form, and ticket settings for a draft.
+On the dashboard, choose **Publish event**, review the checklist, and
+publish. Copy the link and open it in a private browser window. Check that
+the saved banner, sections, event details, and free ticket categories appear.
+
+Unpublish the event and reload the public link. The page should be
+unavailable. Publish again to restore the same URL. Public paths use readable
+slugs such as `/event/techfest-2027`. If a slug is already taken, the API adds
+a number such as `/event/techfest-2027-2`.
+
+### Reviewer access
+
+A localhost link works on the computer running the frontend. For a local
+review, clone the repo, configure MongoDB, and start both apps using the steps
+above. Sign in, publish a test event, and open its link in a private window on
+that computer.
+
+For remote review without local setup, deploy the frontend and backend,
+configure the frontend's `VITE_API_BASE_URL` and the API's
+`FRONTEND_ORIGIN`, and share the deployed event link. Serve the frontend and
+API on the same site for organizer login cookies, and configure the frontend
+host to serve `index.html` for direct links such as `/event/techfest-2027`.
+Accepting participant registrations is pending.
 ## Data model
 
 The `Organization` model defines the organization name, email, phone,
@@ -206,3 +231,4 @@ range, draft status, and landing page content and styles.
 - Organizers can customize and preview an event landing page before publishing.
 - Organizers can configure and preview an event registration form.
 - Organizers can configure free ticket categories, capacity, and registration dates.
+- Organizers can publish and unpublish event pages with stable public links.

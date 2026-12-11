@@ -1,6 +1,6 @@
 import { parseLandingUpload } from "../middleware/landingUpload.middleware.js";
 import { Router } from "express";
-import { createEvent, getLanding, getRegistrationForm, getTickets, listEvents, saveLanding, saveRegistrationForm, saveTickets } from "../controllers/event.controller.js";
+import { createEvent, getLanding, getPublication, getRegistrationForm, getTickets, listEvents, saveLanding, saveRegistrationForm, saveTickets, setPublication } from "../controllers/event.controller.js";
 import { requireAuth } from "../middleware/auth.middleware.js";
 
 const router = Router();
@@ -21,5 +21,8 @@ router.put("/:eventId/registration-form", saveRegistrationForm);
 
 router.get("/:eventId/tickets", getTickets);
 router.put("/:eventId/tickets", saveTickets);
+
+router.get("/:eventId/publication", getPublication);
+router.put("/:eventId/publication", setPublication);
 
 export default router;

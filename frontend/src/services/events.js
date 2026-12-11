@@ -8,5 +8,8 @@ export const eventApi = {
   saveRegistrationForm: (eventId, body) => requestApi(`/events/${eventId}/registration-form`, { method: "PUT", body }),
   tickets: (eventId, signal) => requestApi(`/events/${eventId}/tickets`, { signal }),
   saveTickets: (eventId, body) => requestApi(`/events/${eventId}/tickets`, { method: "PUT", body }),
+  publication: (eventId, signal) => requestApi(`/events/${eventId}/publication`, { signal }),
+  setPublication: (eventId, published) => requestApi(`/events/${eventId}/publication`, { method: "PUT", body: { published } }),
+  publicEvent: (slug, signal) => requestApi(`/public/events/${encodeURIComponent(slug)}`, { signal }),
   create: (body) => requestApi("/events", { method: "POST", body }),
 };

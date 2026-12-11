@@ -108,3 +108,12 @@ section[aria-labelledby="events-heading"] { margin: 1.5rem 0; }
 .registration-preview { background: #fbfaff; padding: 1rem; }
 .registration-choice { border: 1px solid var(--line); border-radius: .65rem; padding: .5rem .75rem; gap: .4rem; }
 .registration-choice legend { font-weight: 650; padding: 0 .25rem; }
+
+.publish-actions { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; margin: 1rem 0; }
+.publish-checklist { padding: 0; margin: 1rem 0; list-style: none; }
+.publish-checklist li { display: flex; justify-content: space-between; align-items: center; gap: .75rem; padding: .55rem 0; border-bottom: 1px solid var(--line); }
+.publish-checklist span { color: var(--muted); }
+.public-event { width: min(100% - 2rem, 62rem); margin: 2rem auto 4rem; }
+.public-event > .brand { margin-bottom: 1.25rem; }
+.public-event .landing-hero { min-height: clamp(15rem, 42vw, 30rem); }
+.public-tickets { margin-top: 1.25rem; padding: 1rem 1.2rem; background: white; border: 1px solid var(--line); border-radius: .8rem; }

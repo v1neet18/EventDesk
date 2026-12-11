@@ -235,3 +235,94 @@ export const saveTickets = asyncHandler(async (req, res) => {
 
   return res.status(200).json(new ApiResponse(200, { tickets: event.ticketSettings }, "Ticket settings saved."));
 });
+
+const publicationFields = "name status slug landing.heading registrationFields.key ticketSettings.categories.key";
+
+function publicationInfo(event) {
+  return {
+    name: event.name,
+    status: event.status,
+    slug: event.slug,
+    ready: {
+      landing: Boolean(event.landing?.heading),
+      registration: Boolean(event.registrationFields?.length),
+      tickets: Boolean(event.ticketSettings?.categories?.length),
+    },
+  };
+}
+
+export const getPublication = asyncHandler(async (req, res) => {
+  const event = await Event.findOne(ownedEvent(req)).select(publicationFields).lean();
+  if (!event) throw new ApiError(404, "Event not found.");
+
+  return res.status(200).json(new ApiResponse(200, { publication: publicationInfo(event) }));
+});
+
+function eventSlugBase(name) {
+  return name.normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .slice(0, 64)
+    .replace(/^-+|-+$/g, "") || "event";
+}
+
+async function updatePublication(filter, event, status) {
+  const legacySlug = event.slug?.endsWith(`-${event._id}`);
+
+  if (status !== "published" || (event.slug && !legacySlug)) {
+    return Event.findOneAndUpdate(filter, { $set: { status } }, { returnDocument: "after" })
+      .select(publicationFields).lean();
+  }
+
+  const base = eventSlugBase(event.name);
+  for (let suffix = 1; suffix <= 100; suffix++) {
+    const slug = suffix === 1 ? base : `${base}-${suffix}`;
+    try {
+      return await Event.findOneAndUpdate(filter, { $set: { status, slug } }, { returnDocument: "after" })
+        .select(publicationFields).lean();
+    } catch (error) {
+      if (error.code !== 11000 || !error.keyPattern?.slug) throw error;
+    }
+  }
+
+  throw new ApiError(409, "Could not assign a public link. Try using a more distinctive event name.");
+}
+
+export const setPublication = asyncHandler(async (req, res) => {
+  const filter = ownedEvent(req);
+  const result = z.object({ published: z.boolean() }).safeParse(req.body);
+  if (!result.success) throw new ApiError(400, "Choose whether the event should be published.");
+
+  const event = await Event.findOne(filter).select(publicationFields).lean();
+  if (!event) throw new ApiError(404, "Event not found.");
+
+  const status = result.data.published ? "published" : "draft";
+  if (status === "published" && Object.values(publicationInfo(event).ready).some((ready) => !ready)) {
+    throw new ApiError(409, "Save the landing page, registration form, and ticket settings before publishing.");
+  }
+
+  const updated = await updatePublication(filter, event, status);
+  if (!updated) throw new ApiError(404, "Event not found.");
+
+  return res.status(200).json(
+    new ApiResponse(200, { publication: publicationInfo(updated) }, status === "published" ? "Event published." : "Event unpublished."),
+  );
+});
+
+export const getPublicEvent = asyncHandler(async (req, res) => {
+  const { slug } = req.params;
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 89) {
+    throw new ApiError(404, "This event page is unavailable.");
+  }
+
+  const event = await Event.findOne({ slug, status: "published" })
+    .select("name description category mode location startsAt endsAt organizerName contactEmail landing registrationFields ticketSettings")
+    .lean();
+  if (!event) throw new ApiError(404, "This event page is unavailable.");
+
+  const { _id, ...details } = event;
+  if (details.mode === "online") delete details.location;
+
+  return res.status(200).json(new ApiResponse(200, { event: details }));
+});

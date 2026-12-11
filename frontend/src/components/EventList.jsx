@@ -44,6 +44,7 @@ export default function EventList() {
             <p><Link to={`/events/${event._id}/landing`}>Edit landing page</Link></p>
             <p><Link to={`/events/${event._id}/registration-form`}>Edit registration form</Link></p>
             <p><Link to={`/events/${event._id}/tickets`}>Ticket settings</Link></p>
+            <p><Link to={`/events/${event._id}/publication`}>{event.status === "published" ? "Publishing settings" : "Publish event"}</Link></p>
           </div>
         </li>
       ))}

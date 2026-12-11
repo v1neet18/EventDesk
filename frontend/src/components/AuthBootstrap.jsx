@@ -29,7 +29,7 @@ export default function AuthBootstrap({ children }) {
     return () => controller.abort();
   }, [attempt, dispatch]);
 
-  if (pathname === "/") return children;
+  if (pathname === "/" || pathname.startsWith("/event/")) return children;
 
   if (error) {
     return (
