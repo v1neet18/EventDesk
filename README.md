@@ -57,6 +57,17 @@ npm run dev
 The terminal prints `MongoDB connected` before Express starts. Open
 `http://localhost:3001/api/health` and check that it returns `{"status":"ok"}`.
 
+## API endpoints
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/api/health` | Check whether Express is running |
+| POST | `/api/auth/signup` | Create an organization account |
+
+Signup accepts `name`, `email`, `phone`, `password`, and an optional
+`description` as JSON. It returns `201` with `data.organization`, `400`
+for invalid input, or `409` for an existing email.
+
 ## Data model
 
 The `Organization` model defines the organization name, email, phone,
@@ -68,4 +79,5 @@ unique index on email and excludes the password hash from default queries.
 - The React frontend displays the EventDesk welcome page.
 - The Express health endpoint is reachable from the frontend through CORS.
 - The backend connects to MongoDB Atlas before accepting requests.
-- The organization model is defined. Signup, login, and session handling are next.
+- The signup API validates account details and hashes passwords before saving.
+- The React signup page, login, and session handling are pending.
