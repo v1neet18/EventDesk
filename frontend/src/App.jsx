@@ -1,14 +1,10 @@
-import { useState } from 'react'
-import './App.css'
+import AuthBootstrap from "./components/AuthBootstrap.jsx";
+import AppRoutes from "./routes/AppRoutes.jsx";
 
-function App() {
-
+export default function App() {
   return (
-    <main>
-      <h1>EventDesk</h1>
-      <p>Create events, publish landing pages, and manage free registrations.</p>
-    </main>
+    <AuthBootstrap>
+      <AppRoutes />
+    </AuthBootstrap>
   );
 }
-
-export default App

@@ -71,6 +71,27 @@ Signup accepts `name`, `email`, `phone`, `password`, and an optional
 `description` as JSON. It returns `201` with `data.organization`, `400`
 for invalid input, or `409` for an existing email.
 
+### Test organization authentication in the browser
+
+Start the backend and frontend in separate terminals. Open the Vite URL
+and choose **Create an account**. Use a fresh test email and a password of
+at least eight characters. Signup should take you to the sign-in form.
+
+1. Use **Show password** and **Hide password** to verify the input keeps its value.
+   Try an incorrect password and check for the inline error.
+2. Sign in with the correct password. The dashboard shows your organization
+   name and email.
+3. Refresh the dashboard. It should restore your session from the API.
+4. Sign out, then visit `/dashboard` directly. The app should redirect
+   you to sign-in.
+5. Repeat signup with the same email to check the duplicate-email message.
+
+The frontend uses Redux for auth state. It keeps the session cookie in the
+browser and restores the organization through `GET /api/auth/session`.
+The API URL defaults to `http://localhost:3001`. For a different API URL,
+copy `frontend/.env.sample` to `frontend/.env`, set `VITE_API_BASE_URL`,
+and restart Vite. Use the same hostname for both local apps.
+
 ### Test organization authentication in PowerShell
 
 With the backend running, open a second PowerShell terminal. This creates a
@@ -114,9 +135,9 @@ Sessions store a token hash, an organization reference, and an expiry time.
 
 ## Current status
 
-- The React frontend displays the EventDesk welcome page.
+- The React frontend supports signup, sign-in, a protected dashboard, and sign-out.
 - The Express health endpoint is reachable from the frontend through CORS.
 - The backend connects to MongoDB Atlas before accepting requests.
 - The signup API validates account details and hashes passwords before saving.
 - The API supports organization login, logout, and session lookup.
-- React signup and login screens and Redux auth integration are pending.
+- Redux restores the organization session on refresh. Event management is pending.
